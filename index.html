@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mon Studio IA</title>
-    <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0f172a">
     <style>
         body { font-family: sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; }
@@ -28,93 +27,158 @@
 <div class="container">
     <h1>✨ Mon Studio IA Pro</h1>
     <div class="tabs">
-        <button class="tab active" id="tabImg" onclick="setMode('image')">🖼️ Image (Gratuit)</button>
+        <button class="tab active" id="tabImg" onclick="setMode('image')">🖼️ Image</button>
         <button class="tab" id="tabVid" onclick="setMode('video')">🎬 Vidéo IA</button>
     </div>
-    <div id="videoSettings" style="display:none;">
-        <div class="note"><b>Moteur Vidéo (Fal.ai) :</b><br>Créez un compte sur <b>fal.ai</b> et collez votre clé API :</div>
-        <input type="password" id="apiKey" placeholder="Collez votre clé API Fal.ai ici...">
-        <select id="videoLength">
-            <option value="5">Vidéo Courte (5 secondes)</option>
-            <option value="10">Vidéo Longue (10 secondes)</option>
-        </select>
+
+    <div id="imageSettings">
+        <div class="note"><b>Optionnel :</b> Clé API Pollinations (gratuite sur <b>enter.pollinations.ai</b>) pour éviter les blocages :</div>
+        <input type="password" id="pollinationsKey" placeholder="Clé Pollinations (ex: pk_...) - Optionnel">
     </div>
+
+    <div id="videoSettings" style="display:none;">
+        <div class="note"><b>Moteur Vidéo (Fal.ai) :</b><br>Collez votre clé API <b>fal.ai</b> (modèle MiniMax Video) :</div>
+        <input type="password" id="apiKey" placeholder="Collez votre clé API Fal.ai ici...">
+    </div>
+
     <div class="styles">
         <button class="style-btn" onclick="addStyle(', cinematic lighting, photorealistic')">🎬 Cinéma</button>
         <button class="style-btn" onclick="addStyle(', dark mysterious atmosphere, ancient history')">📜 Mystère</button>
         <button class="style-btn" onclick="addStyle(', 3d render, vibrant colors')">🧊 3D</button>
     </div>
+
     <select id="format">
         <option value="576x1024">Format Vertical (9:16 - TikTok / Reels / Shorts)</option>
         <option value="1024x576">Format Paysage (16:9 - YouTube)</option>
         <option value="768x768">Format Carré (1:1 - Facebook)</option>
     </select>
-    <textarea id="prompt" rows="4" placeholder="Décrivez votre scène ici..."></textarea>
+
+    <textarea id="prompt" rows="4" placeholder="Décrivez votre scène ici (en anglais pour de meilleurs résultats)..."></textarea>
     <button class="action" id="generateBtn" onclick="generate()">Générer maintenant</button>
     <div class="result" id="resultArea"></div>
 </div>
+
 <script>
     let mode = 'image';
+
     function setMode(m) {
         mode = m;
         document.getElementById('tabImg').classList.toggle('active', mode === 'image');
         document.getElementById('tabVid').classList.toggle('active', mode === 'video');
+        document.getElementById('imageSettings').style.display = mode === 'image' ? 'block' : 'none';
         document.getElementById('videoSettings').style.display = mode === 'video' ? 'block' : 'none';
     }
+
     function addStyle(t) {
         const a = document.getElementById('prompt');
         a.value = a.value.trim() + t;
     }
+
     async function generate() {
         const p = document.getElementById('prompt').value.trim();
         const f = document.getElementById('format').value.split('x');
         const btn = document.getElementById('generateBtn');
         const res = document.getElementById('resultArea');
+
         if (!p) { alert("Écrivez une description !"); return; }
+
         btn.disabled = true;
         btn.innerText = "Création en cours...";
-        res.innerHTML = "<p>⏳ L'IA dessine votre image...</p>";
+
         if (mode === 'image') {
-            const seed = Math.floor(Math.random() * 99999);
-            const clean = encodeURIComponent(p.slice(0, 200));
-            const base = ["https://", "image.pollinations.ai", "/prompt/"].join("");
-            const finalUrl = base + clean + "?width=" + f[0] + "&height=" + f[1] + "&seed=" + seed + "&nologo=true";
+            res.innerHTML = "<p>⏳ L'IA dessine votre image...</p>";
+            const seed = Math.floor(Math.random() * 999999);
+            const cleanPrompt = encodeURIComponent(p.slice(0, 300));
+            const polKey = document.getElementById('pollinationsKey').value.trim();
+            
+            // Utilisation du domaine gen.pollinations.ai avec chemin correct
+            let finalUrl = `https://pollinations.ai{cleanPrompt}?width=${f[0]}&height=${f[1]}&seed=${seed}&nologo=true`;
+            if (polKey) {
+                finalUrl += `&key=${encodeURIComponent(polKey)}`;
+            }
+
             const img = new Image();
             img.onload = function() {
-                res.innerHTML = '<img src="' + finalUrl + '"><br><a href="' + finalUrl + '" target="_blank" class="download-btn">⬇️ Télécharger l\'image</a>';
+                res.innerHTML = `<img src="${finalUrl}" alt="Image générée"><br><a href="${finalUrl}" target="_blank" download="image-ia.jpg" class="download-btn">⬇️ Ouvrir / Télécharger l'image</a>`;
                 btn.disabled = false;
                 btn.innerText = "Générer maintenant";
             };
             img.onerror = function() {
-                res.innerHTML = '<p>Appuyez ici pour ouvrir votre image :</p><a href="' + finalUrl + '" target="_blank" class="download-btn">🖼️ Voir mon image</a>';
+                res.innerHTML = `<p style="color:#f87171;">❌ Erreur de chargement. Pollinations exige peut-être une clé gratuite sur <b>enter.pollinations.ai</b>.</p><a href="${finalUrl}" target="_blank" class="download-btn">Tester le lien directement</a>`;
                 btn.disabled = false;
                 btn.innerText = "Générer maintenant";
             };
             img.src = finalUrl;
+
         } else {
             const key = document.getElementById('apiKey').value.trim();
-            const dur = document.getElementById('videoLength').value;
-            if (!key) { alert("Entrez votre clé API Fal.ai."); btn.disabled = false; btn.innerText = "Générer maintenant"; res.innerHTML = ""; return; }
-            try {
-                const r = await fetch("https://fal.run", {
-                    method: "POST",
-                    headers: { "Authorization": "Key " + key, "Content-Type": "application/json" },
-                    body: JSON.stringify({ prompt: p, duration: dur })
-                });
-                const d = await r.json();
-                if (d.video && d.video.url) {
-                    res.innerHTML = '<video src="' + d.video.url + '" controls autoplay loop></video><br><a href="' + d.video.url + '" target="_blank" class="download-btn">⬇️ Télécharger la vidéo</a>';
-                } else {
-                    res.innerHTML = "<p>⏳ Requête envoyée ! Vérifiez vos crédits Fal.ai.</p>";
-                }
-            } catch (e) {
-                res.innerHTML = "<p>❌ Erreur de connexion vidéo.</p>";
+            if (!key) { 
+                alert("Entrez votre clé API Fal.ai."); 
+                btn.disabled = false; 
+                btn.innerText = "Générer maintenant"; 
+                return; 
             }
-            btn.disabled = false;
-            btn.innerText = "Générer maintenant";
-        }
-    }
-</script>
-</body>
-    </html>
-    
+
+            res.innerHTML = "<p>⏳ Envoi de la vidéo à Fal.ai (peut prendre 1 à 2 minutes)...</p>";
+
+            try {
+                // 1. Soumission à la file d'attente Fal.ai avec un vrai modèle vidéo
+                const submitRes = await fetch("https://fal.run", {
+                    method: "POST",
+                    headers: { 
+                        "Authorization": "Key " + key, 
+                        "Content-Type": "application/json" 
+                    },
+                    body: JSON.stringify({ prompt: p })
+                });
+
+                if (!submitRes.ok) {
+                    throw new Error("Clé API invalide ou crédits insuffisants (" + submitRes.status + ")");
+                }
+
+                const queueData = await submitRes.json();
+                const statusUrl = queueData.status_url;
+                const responseUrl = queueData.response_url;
+
+                // 2. Vérification régulière jusqu'à ce que la vidéo soit prête
+                const checkInterval = setInterval(async () => {
+                    try {
+                        const statusRes = await fetch(statusUrl, {
+                            headers: { "Authorization": "Key " + key }
+                        });
+                        const statusData = await statusRes.json();
+
+                        if (statusData.status === "COMPLETED") {
+                            clearInterval(checkInterval);
+                            const finalRes = await fetch(responseUrl, {
+                                headers: { "Authorization": "Key " + key }
+                            });
+                            const finalData = await finalRes.json();
+
+                            if (finalData.video && finalData.video.url) {
+                                res.innerHTML = `<video src="${finalData.video.url}" controls autoplay loop></video><br><a href="${finalData.video.url}" target="_blank" class="download-btn">⬇️ Télécharger la vidéo</a>`;
+                            } else {
+                                res.innerHTML = "<p>❌ Vidéo générée mais lien introuvable.</p>";
+                            }
+                            btn.disabled = false;
+                            btn.innerText = "Générer maintenant";
+                        } else if (statusData.status === "FAILED") {
+                            clearInterval(checkInterval);
+                            res.innerHTML = "<p>❌ La génération vidéo a échoué sur Fal.ai.</p>";
+                            btn.disabled = false;
+                            btn.innerText = "Générer maintenant";
+                        } else {
+                            res.innerHTML = `<p>⏳ Génération en cours (Statut : ${statusData.status})...</p>`;
+                        }
+                    } catch (err) {
+                        clearInterval(checkInterval);
+                        res.innerHTML = "<p>❌ Erreur lors de la vérification du statut.</p>";
+                        btn.disabled = false;
+                        btn.innerText = "Générer maintenant";
+                    }
+                }, 5000); // Vérifie toutes les 5 secondes
+
+            } catch (e) {
+                res.innerHTML = `<p style="color:#f87171;">❌ Erreur : ${e.message}</p>`;
+                btn.disabled = false;
+                btn.innerText = "Générer maintenant";
