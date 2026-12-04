@@ -35,7 +35,7 @@
 
     <div id="videoSettings" style="display:none;">
         <div class="note">
-            <b>Moteur Vidéo (Fal.ai / Kling / Luma) :</b><br>
+            <b>Moteur Vidéo (Fal.ai) :</b><br>
             1. Créez un compte sur <b>fal.ai</b><br>
             2. Copiez votre clé API et collez-la ci-dessous :
         </div>
@@ -98,37 +98,25 @@
         if (mode === 'image') {
             const seed = Math.floor(Math.random() * 100000);
             const cleanPrompt = encodeURIComponent(prompt.slice(0, 250));
-            const url1 = `https://pollinations.ai{cleanPrompt}?width=${format[0]}&height=${format[1]}&seed=${seed}&model=flux&nologo=true`;
-            const url2 = `https://pollinations.ai{cleanPrompt}?width=${format[0]}&height=${format[1]}&seed=${seed}&nologo=true`;
+            const finalUrl = "https://pollinations.ai" + cleanPrompt + "?width=" + format[0] + "&height=" + format[1] + "&seed=" + seed + "&nologo=true";
 
-            const showImage = (finalUrl) => {
-                resultArea.innerHTML = `
-                    <img src="${finalUrl}" alt="Image générée">
-                    <br>
-                    <a href="${finalUrl}" download="studio-ia.jpg" target="_blank" class="download-btn">⬇️ Ouvrir / Télécharger l'image</a>
-                `;
+            const img = new Image();
+            img.onload = function() {
+                resultArea.innerHTML = '<img src="' + finalUrl + '" alt="Image"><br><a href="' + finalUrl + '" target="_blank" class="download-btn">⬇️ Ouvrir / Télécharger l\'image</a>';
                 btn.disabled = false;
                 btn.innerText = "Générer maintenant";
             };
-
-            const img = new Image();
-            img.onload = () => showImage(url1);
-            img.onerror = () => {
-                const imgBackup = new Image();
-                imgBackup.onload = () => showImage(url2);
-                imgBackup.onerror = () => {
-                    resultArea.innerHTML = `<p>⚠️ Le serveur met du temps à répondre. Appuyez directement sur le bouton ci-dessous pour voir l'image :</p><a href="${url1}" target="_blank" class="download-btn">🖼️ Ouvrir l'image générée</a>`;
-                    btn.disabled = false;
-                    btn.innerText = "Générer maintenant";
-                };
-                imgBackup.src = url2;
+            img.onerror = function() {
+                resultArea.innerHTML = '<p>⚠️ Appuyez sur le bouton ci-dessous pour afficher votre image :</p><a href="' + finalUrl + '" target="_blank" class="download-btn">🖼️ Voir mon image</a>';
+                btn.disabled = false;
+                btn.innerText = "Générer maintenant";
             };
-            img.src = url1;
+            img.src = finalUrl;
         } else {
             const apiKey = document.getElementById('apiKey').value.trim();
             const duration = document.getElementById('videoLength').value;
             if (!apiKey) {
-                alert("Veuillez entrer votre clé API Fal.ai pour générer une vidéo.");
+                alert("Veuillez entrer votre clé API Fal.ai.");
                 btn.disabled = false;
                 btn.innerText = "Générer maintenant";
                 resultArea.innerHTML = "";
@@ -138,23 +126,19 @@
                 const response = await fetch("https://fal.run", {
                     method: "POST",
                     headers: {
-                        "Authorization": `Key ${apiKey}`,
+                        "Authorization": "Key " + apiKey,
                         "Content-Type": "application/json"
                     },
                     body: JSON.stringify({ prompt: prompt, duration: duration })
                 });
                 const data = await response.json();
                 if (data.video && data.video.url) {
-                    resultArea.innerHTML = `
-                        <video src="${data.video.url}" controls autoplay loop></video>
-                        <br>
-                        <a href="${data.video.url}" download="video-ia.mp4" target="_blank" class="download-btn">⬇️ Télécharger la vidéo</a>
-                    `;
+                    resultArea.innerHTML = '<video src="' + data.video.url + '" controls autoplay loop></video><br><a href="' + data.video.url + '" target="_blank" class="download-btn">⬇️ Télécharger la vidéo</a>';
                 } else {
-                    resultArea.innerHTML = "<p>⏳ Requête vidéo envoyée ! Vérifiez vos crédits ou le format de la clé API.</p>";
+                    resultArea.innerHTML = "<p>⏳ Requête vidéo envoyée ! Vérifiez vos crédits ou votre clé API.</p>";
                 }
             } catch (err) {
-                resultArea.innerHTML = "<p>❌ Impossible de joindre le serveur vidéo. Vérifiez votre clé API.</p>";
+                resultArea.innerHTML = "<p>❌ Erreur de connexion vidéo. Vérifiez votre clé API.</p>";
             }
             btn.disabled = false;
             btn.innerText = "Générer maintenant";
@@ -163,4 +147,4 @@
 </script>
 </body>
     </html>
-        
+    
