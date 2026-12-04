@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon Studio IA</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <style>
+        body { font-family: sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; }
+        .container { width: 100%; max-width: 480px; }
+        h1 { text-align: center; font-size: 1.5rem; color: #38bdf8; margin-bottom: 16px; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+        .tab { flex: 1; padding: 10px; border: none; border-radius: 8px; background: #1e293b; color: #94a3b8; font-weight: bold; cursor: pointer; }
+        .tab.active { background: #38bdf8; color: #0f172a; }
+        textarea, select, input { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: white; margin-bottom: 12px; font-size: 1rem; }
+        button.action { width: 100%; padding: 14px; border: none; border-radius: 8px; background: #22c55e; color: #0f172a; font-size: 1.1rem; font-weight: bold; cursor: pointer; }
+        button.action:disabled { background: #475569; cursor: not-allowed; }
+        .result { margin-top: 20px; text-align: center; }
+        img, video { max-width: 100%; border-radius: 8px; border: 1px solid #334155; }
+        .download-btn { display: inline-block; margin-top: 10px; padding: 10px 16px; background: #38bdf8; color: #0f172a; text-decoration: none; border-radius: 8px; font-weight: bold; }
+        .note { font-size: 0.85rem; color: #94a3b8; background: #1e293b; padding: 10px; border-radius: 8px; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>✨ Mon Studio IA</h1>
+    
+    <div class="tabs">
+        <button class="tab active" id="tabImg" onclick="setMode('image')">🖼️ Image (Gratuit)</button>
+        <button class="tab" id="tabVid" onclick="setMode('video')">🎬 Vidéo</button>
+    </div>
+
+    <div id="videoSettings" style="display:none;">
+        <div class="note">Pour la vidéo IA, collez votre clé API gratuite/payante (ex: Fal.ai ou Replicate) ci-dessous :</div>
+        <input type="password" id="apiKey" placeholder="Collez votre clé API ici...">
+        <select id="videoLength">
+            <option value="short">Vidéo Courte (5 secondes)</option>
+            <option value="long">Vidéo Longue (10+ secondes / Scènes)</option>
+        </select>
+    </div>
+
+    <select id="format">
+        <option value="1080x1920">Format Vertical (9:16 - TikTok / Reels / Shorts)</option>
+        <option value="1920x1080">Format Paysage (16:9 - YouTube)</option>
+        <option value="1080x1080">Format Carré (1:1 - Facebook / Instagram)</option>
+    </select>
+
+    <textarea id="prompt" rows="4" placeholder="Décrivez votre image ou votre scène vidéo ici (ex: Un lion majestueux dans la savane au coucher du soleil, style cinéma)..."></textarea>
+
+    <button class="action" id="generateBtn" onclick="generate()">Générer maintenant</button>
+
+    <div class="result" id="resultArea"></div>
+</div>
+
+<script>
+    let mode = 'image';
+
+    function setMode(newMode) {
+        mode = newMode;
+        document.getElementById('tabImg').classList.toggle('active', mode === 'image');
+        document.getElementById('tabVid').classList.toggle('active', mode === 'video');
+        document.getElementById('videoSettings').style.display = mode === 'video' ? 'block' : 'none';
+    }
+
+    async function generate() {
+        const prompt = document.getElementById('prompt').value.trim();
+        const format = document.getElementById('format').value.split('x');
+        const btn = document.getElementById('generateBtn');
+        const resultArea = document.getElementById('resultArea');
+
+        if (!prompt) {
+            alert("Veuillez écrire une description d'abord !");
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerText = "Création en cours... Patientez";
+        resultArea.innerHTML = "<p>⏳ L'intelligence artificielle travaille...</p>";
+
+        if (mode === 'image') {
+            const seed = Math.floor(Math.random() * 100000);
+            const url = `https://pollinations.ai{encodeURIComponent(prompt)}?width=${format[0]}&height=${format[1]}&seed=${seed}&nologo=true`;
+            
+            const img = new Image();
+            img.onload = () => {
+                resultArea.innerHTML = `
+                    <img src="${url}" alt="Image générée">
+                    <br>
+                    <a href="${url}" download="studio-ia.jpg" target="_blank" class="download-btn">⬇️ Télécharger l'image</a>
+                `;
+                btn.disabled = false;
+                btn.innerText = "Générer maintenant";
+            };
+            img.onerror = () => {
+                resultArea.innerHTML = "<p>❌ Erreur de connexion. Réessayez.</p>";
+                btn.disabled = false;
+                btn.innerText = "Générer maintenant";
+            };
+            img.src = url;
+        } else {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            if (!apiKey) {
+                alert("Veuillez entrer une clé API vidéo pour générer une vidéo.");
+                btn.disabled = false;
+                btn.innerText = "Générer maintenant";
+                resultArea.innerHTML = "";
+                return;
+            }
+            resultArea.innerHTML = "<p>🎬 Connexion au serveur vidéo configurée. Prêt pour l'intégration de votre fournisseur API (Fal.ai / Replicate).</p>";
+            btn.disabled = false;
+            btn.innerText = "Générer maintenant";
+        }
+    }
+</script>
+</body>
+  </html>
+  
